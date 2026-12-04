@@ -93,33 +93,41 @@ Ideal para desenvolvimento e testes rápidos utilizando o Ollama instalado diret
    - 🌐 **Chat Interface:** http://localhost:5173/Art-mis/
    - ⚙️ **Backend Health:** http://127.0.0.1:8000/health
 
-### 🐳 Opção 2: Executando com Docker *(🚧 Em desenvolvimento — criação da persistência no Docker)*
+### 🐳 Opção 2 — Docker com modelo persistente
 
-> [!NOTE]
-> **Em desenvolvimento:** A configuração de persistência completa para o ambiente Docker (volumes, modelo leve padrão e fluxo automatizado) está em andamento. Por enquanto, utilize a **Opção 1 (Execução Local Nativa)** acima.
+Execute `make docker-up` para construir e iniciar os serviços. O inicializador verifica o modelo configurado e baixa seus pesos quando necessário. O backend inicia depois da preparação bem-sucedida do modelo.
 
-1. **Subir os Servidores (Construir e Iniciar os Containers)**
-   Na raiz do projeto, execute:
-   ```bash
-   make docker-up
-   ```
+Sem Make, execute na raiz do projeto:
 
-2. **Baixar o Modelo de IA (Apenas na 1ª execução)**
-   Para que o chat funcione, o Ollama precisa baixar o modelo local.
-   ```bash
-   make ollama-pull
-   ```
+```bash
+docker compose --env-file ./backend/.env.docker up -d --build
+```
 
-3. **Acessar a Plataforma**
-   - 🌐 **Chat Interface:** http://localhost/Art-mis/
-   - ⚙️ **Backend Health:** http://localhost:8000/health
+A interface fica em http://localhost/Art-mis/ e a API em http://localhost:8000/health.
 
-*(Comandos auxiliares: `make docker-down` para parar, `make docker-build` para recompilar e `make docker-logs` para ver o que está rodando em tempo real).*
+#### Persistência Docker passo a passo
 
-#### Persistência de Volumes e Ordem de Subida (`depends_on`)
-- **Volume nomeado `ollama_data` (`artemis_ollama_data`):** montado em `/root/.ollama` no serviço `ollama`, garantindo que os modelos baixados persistam entre reinicializações (`docker compose down` / `up`). Confira com `docker volume ls`.
-- **Banco SQLite:** `./backend/artemis.db` é montado em `/app/artemis.db` no container `backend`.
-- **Ordem de subida com healthchecks:** `ollama` (`ollama list`) → `backend` (`/health`) → `frontend` (`nginx`), todos conectados na rede `artemis_net`.
+1. Configure `OLLAMA_MODEL=qwen2.5:0.5b` em `backend/.env.docker`.
+2. Execute `make docker-up`. A primeira execução precisa de internet para baixar imagens e o modelo.
+3. Acompanhe a preparação com `docker compose logs -f ollama-init`. Uma falha no download encerra o inicializador com erro e bloqueia a subida do backend.
+4. Execute `make ollama-list` e envie uma mensagem pelo chat.
+5. Execute `make docker-down` seguido de `make docker-up`. O log do inicializador deve indicar que o modelo já está disponível.
+
+```mermaid
+flowchart LR
+    O[Ollama saudável] --> I[Verificar ou baixar modelo]
+    V[(artemis_ollama_data)] --- O
+    I --> B[Backend]
+    B --> F[Frontend]
+```
+
+O volume `artemis_ollama_data` guarda os modelos em `/root/.ollama`. Inspecione-o com `docker volume inspect artemis_ollama_data`. O comando `docker compose down` preserva esse volume. `docker compose down -v` remove o volume e os modelos armazenados.
+
+Para trocar o modelo, altere `OLLAMA_MODEL` em `backend/.env.docker` e execute `make docker-up` novamente. Os comandos Make usam esse arquivo para resolver o modelo tanto do backend quanto do inicializador. Ao usar Compose diretamente, inclua `--env-file ./backend/.env.docker`. Uma variável `OLLAMA_MODEL` definida no terminal tem precedência sobre o arquivo. `make ollama-pull` prepara o modelo configurado, reutilizando os pesos existentes.
+
+Após corrigir uma falha de rede ou uma tag inválida, execute `make docker-up` novamente. O inicializador verifica a disponibilidade antes de liberar a API.
+
+O SQLite continua armazenado em `./backend/artemis.db`, montado em `/app/artemis.db`.
 
 ---
 

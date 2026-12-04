@@ -1,6 +1,6 @@
 # Orquestração Docker — Artemis 2.02
 # Ordem de subida garantida por healthchecks:
-#   ollama (healthy) -> backend (healthy) -> frontend
+#   ollama (healthy) -> ollama-init (concluído) -> backend (healthy) -> frontend
 
 services:
   ollama:
@@ -20,6 +20,31 @@ services:
       - artemis_net
     restart: unless-stopped
 
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: artemis-ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:0.5b}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        ollama list >/dev/null
+        if ollama show "$$OLLAMA_MODEL" >/dev/null 2>&1; then
+          echo "Modelo já disponível: $$OLLAMA_MODEL"
+        else
+          echo "Baixando modelo: $$OLLAMA_MODEL"
+          ollama pull "$$OLLAMA_MODEL"
+        fi
+        ollama show "$$OLLAMA_MODEL" >/dev/null
+        echo "Modelo pronto: $$OLLAMA_MODEL"
+    networks:
+      - artemis_net
+    restart: "no"
+
   backend:
     build:
       context: ./backend
@@ -28,11 +53,15 @@ services:
       - "8000:8000"
     env_file:
       - ./backend/.env.docker
+    environment:
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:0.5b}
     volumes:
       - ./backend/artemis.db:/app/artemis.db  # persiste o banco de dados SQLite
     depends_on:
       ollama:
         condition: service_healthy            # aguarda Ollama estar saudável antes de subir a API
+      ollama-init:
+        condition: service_completed_successfully
     healthcheck:
       test:
         [

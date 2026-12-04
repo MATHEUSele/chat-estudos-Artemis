@@ -5,6 +5,7 @@ PYTHON = python
 NPM = npm
 FRONTEND_DIR = frontend
 BACKEND_DIR = backend
+COMPOSE = docker compose --env-file ./backend/.env.docker
 
 .PHONY: setup-W setup-L run-W run-L build
 
@@ -54,11 +55,11 @@ build:
 # ==========================================
 docker-build:
 	@echo "🔨 Buildando containers Docker..."
-	docker compose build
+	$(COMPOSE) build
 
 docker-up:
 	@echo "🐳 Subindo Artemis no Docker..."
-	docker compose up -d
+	$(COMPOSE) up -d --build
 	@echo ""
 	@echo "✅ Artemis está rodando!"
 	@echo "🌐 Frontend: http://localhost/Art-mis/"
@@ -67,20 +68,20 @@ docker-up:
 
 docker-down:
 	@echo "🛑 Derrubando containers..."
-	docker compose down
+	$(COMPOSE) down
 
 docker-logs:
-	docker compose logs -f
+	$(COMPOSE) logs -f
 
 docker-restart:
-	docker compose down
-	docker compose up -d
+	$(COMPOSE) down
+	$(COMPOSE) up -d --build
 
 ollama-pull:
-	@echo "📦 Baixando modelo qwen2.5:0.5b no container Ollama..."
+	@echo "📦 Preparando o modelo configurado no Ollama..."
 	@echo "⏳ Isso pode demorar um pouco..."
-	docker exec artemis-ollama ollama pull qwen2.5:0.5b
+	$(COMPOSE) run --rm ollama-init
 	@echo "✅ Modelo pronto!"
 
 ollama-list:
-	docker exec artemis-ollama ollama list
+	$(COMPOSE) exec ollama ollama list
