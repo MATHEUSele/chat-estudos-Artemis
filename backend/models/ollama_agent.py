@@ -6,7 +6,7 @@ from schemas.chat_schema import ChatStreamEvent
 
 
 async def stream_chat_response(
-    prompt: str,
+    messages: list[dict[str, str]],
     interaction_id: Optional[str] = None,
     model: Optional[str] = None,
 ):
@@ -14,11 +14,15 @@ async def stream_chat_response(
     Função geradora que se comunica com o Ollama (rodando no host)
     e faz streaming da resposta chunk a chunk para o endpoint SSE.
     """
-    url = f"{settings.OLLAMA_BASE_URL}/api/generate"
+    url = f"{settings.OLLAMA_BASE_URL}/api/chat"
     payload = {
         "model": model or settings.OLLAMA_MODEL,
-        "prompt": prompt,
+        "messages": messages,
         "stream": True,
+        "options": {
+            "num_ctx": settings.OLLAMA_CONTEXT_TOKENS,
+            "num_predict": settings.OLLAMA_RESPONSE_TOKENS,
+        },
     }
 
     try:
@@ -29,12 +33,17 @@ async def stream_chat_response(
                 async for line in response.aiter_lines():
                     if line.strip():
                         data = json.loads(line)
-                        if data.get("response"):
+                        if data.get("error"):
+                            raise RuntimeError(data["error"])
+                        content = data.get("message", {}).get("content", "")
+                        if content:
                             yield ChatStreamEvent(
-                                type="text_chunk", content=data["response"]
+                                type="text_chunk", content=content
                             ).model_dump_json()
                         if data.get("done"):
-                            break
+                            yield ChatStreamEvent(type="end", content="").model_dump_json()
+                            return
+                raise RuntimeError("Ollama encerrou a conexão antes de concluir a resposta.")
     except httpx.ConnectError:
         yield ChatStreamEvent(
             type="error",
@@ -47,5 +56,3 @@ async def stream_chat_response(
         yield ChatStreamEvent(
             type="error", content=f"Erro no Ollama: {str(e)}"
         ).model_dump_json()
-    finally:
-        yield ChatStreamEvent(type="end", content="").model_dump_json()

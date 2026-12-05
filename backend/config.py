@@ -1,10 +1,19 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, model_validator
 
 
 class Settings(BaseSettings):
     # Motor de IA — Ollama (rodando no host Windows ou container)
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "qwen2.5:0.5b"
+    OLLAMA_CONTEXT_TOKENS: int = Field(default=8192, ge=1024)
+    OLLAMA_RESPONSE_TOKENS: int = Field(default=1024, ge=1)
+
+    @model_validator(mode="after")
+    def validate_context_budget(self):
+        if self.OLLAMA_RESPONSE_TOKENS + 256 >= self.OLLAMA_CONTEXT_TOKENS:
+            raise ValueError("Reserve espaço para o histórico além da resposta.")
+        return self
 
     # URLs do frontend permitidas para CORS
     FRONTEND_URL: str = "http://localhost:5173"

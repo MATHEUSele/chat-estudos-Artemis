@@ -6,6 +6,8 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from config import settings
 from database import engine, Base
+from sqlalchemy import text, update
+from models.session_model import ChatTurn
 
 # Setup Logging
 logging.basicConfig(level=logging.INFO)
@@ -32,6 +34,16 @@ async def startup_event():
     # Cria o banco de dados e as tabelas
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # Preserve conversations written before explicit sessions were implemented.
+        await conn.execute(text("""
+            INSERT INTO chat_sessions (id, created_at)
+            SELECT session_id, MIN(created_at) FROM messages
+            WHERE session_id NOT IN (SELECT id FROM chat_sessions)
+            GROUP BY session_id
+        """))
+        # Local deployment uses a single backend process. Recover after a crash.
+        await conn.execute(update(ChatTurn).where(ChatTurn.status == "pending")
+                           .values(status="interrupted", active_session_id=None))
     logger.info("Banco de dados SQLite inicializado com sucesso.")
 
 @app.get("/health")

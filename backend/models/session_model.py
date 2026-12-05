@@ -17,3 +17,16 @@ class Message(Base):
     role = Column(String, index=True) # "user" ou "model"
     content = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ChatTurn(Base):
+    __tablename__ = "chat_turns"
+
+    request_id = Column(String, primary_key=True)
+    session_id = Column(Integer, index=True, nullable=False)
+    # SQLite permits multiple NULLs, but only one active turn per session.
+    active_session_id = Column(Integer, unique=True, nullable=True)
+    user_message_id = Column(Integer, nullable=False)
+    assistant_message_id = Column(Integer, nullable=True)
+    model = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="pending")

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 export default function ChatView() {
   const { messages, addMessage, updateLastMessage, isRecording, isThinking, isSearching, setRecording, setThinking, setSearching } = useChatStore();
+  const { activeSessionId, isLoadingSession } = useChatStore();
   const [inputText, setInputText] = useState('');
   const chatEndRef = useRef(null);
   
@@ -16,7 +17,8 @@ export default function ChatView() {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isThinking]);
 
-  const { sendMessage } = useChatStream();
+  const { sendMessage, stopStream } = useChatStream();
+  useEffect(() => { setInputText(''); }, [activeSessionId]);
   const handleAudioReady = (audioBlob) => {
     toast.success("Áudio processado (Integração na Fase 5)");
   };
@@ -24,7 +26,7 @@ export default function ChatView() {
 
   const handleSendText = (e) => {
     e?.preventDefault();
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || isThinking || isLoadingSession || !activeSessionId) return;
     
     sendMessage(inputText);
     setInputText('');
@@ -116,6 +118,8 @@ export default function ChatView() {
                       <div className={`p-4 rounded-2xl ${msg.role === 'user' ? 'bg-white/10 text-white rounded-tr-sm' : 'bg-transparent text-gray-100 px-2'}`}>
                         <p className="leading-relaxed whitespace-pre-wrap text-sm md:text-base break-words">
                           {msg.content}
+{msg.status === 'interrupted' && <span className="block text-xs text-amber-300 mt-2">Resposta interrompida. Reenvie a pergunta para tentar novamente.</span>}
+{msg.status === 'pending' && <span className="block text-xs text-gray-400 mt-2">Resposta pendente. Reabra a conversa para atualizar.</span>}
                         </p>
                       </div>
                     </div>
@@ -154,6 +158,7 @@ export default function ChatView() {
       {/* Input Area */}
       <footer className="p-4 bg-artemis-dark/95 backdrop-blur-md sticky bottom-0">
         <div className="max-w-3xl mx-auto relative">
+          {isThinking && <button type="button" onClick={stopStream} className="mb-2 text-sm text-gray-300 underline">Parar resposta</button>}
           <form onSubmit={handleSendText} className="relative flex items-end gap-2 bg-white/5 border border-white/10 rounded-2xl p-2 focus-within:border-white/20 focus-within:bg-white/10 transition-colors shadow-lg">
             
             <button 
@@ -176,12 +181,12 @@ export default function ChatView() {
               placeholder="Envie uma mensagem para a Artemis..."
               className="w-full bg-transparent text-white placeholder-gray-500 resize-none max-h-32 min-h-[44px] py-3 focus:outline-none scrollbar-hide text-base leading-relaxed"
               rows={1}
-              disabled={isRecording || isThinking}
+              disabled={isRecording || isThinking || isLoadingSession || !activeSessionId}
             />
             
             <button 
               type="submit"
-              disabled={!inputText.trim() || isRecording || isThinking}
+              disabled={!inputText.trim() || isRecording || isThinking || isLoadingSession || !activeSessionId}
               className="p-3 bg-white text-black hover:bg-gray-200 disabled:opacity-50 disabled:bg-white/10 disabled:text-gray-500 rounded-xl transition-colors"
             >
               <Send className="w-5 h-5" />

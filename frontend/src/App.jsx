@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useChatStore } from './store/chatStore';
 import Sidebar from './components/Sidebar';
 import ChatView from './components/ChatView';
 import { Toaster } from 'sonner';
@@ -6,6 +7,8 @@ import { Menu } from 'lucide-react';
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const initialize = useChatStore(state => state.initialize);
+  useEffect(() => { initialize(); }, [initialize]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-artemis-dark text-white">
