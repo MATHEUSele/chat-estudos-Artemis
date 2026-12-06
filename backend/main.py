@@ -8,6 +8,7 @@ from config import settings
 from database import engine, Base
 from sqlalchemy import text, update
 from models.session_model import ChatTurn
+from models.memory_service import initialize_search
 
 # Setup Logging
 logging.basicConfig(level=logging.INFO)
@@ -44,6 +45,11 @@ async def startup_event():
         # Local deployment uses a single backend process. Recover after a crash.
         await conn.execute(update(ChatTurn).where(ChatTurn.status == "pending")
                            .values(status="interrupted", active_session_id=None))
+        try:
+            async with conn.begin_nested():
+                await initialize_search(conn)
+        except Exception:
+            logger.warning("SQLite FTS5 indisponível; o chat seguirá sem busca histórica.", exc_info=True)
     logger.info("Banco de dados SQLite inicializado com sucesso.")
 
 @app.get("/health")

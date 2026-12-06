@@ -11,6 +11,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError
 from database import AsyncSessionLocal
 from models.chat_context import build_context
+from models.memory_service import prepare_context
 from models.ollama_agent import stream_chat_response
 from models.session_model import ChatSession, ChatTurn, Message
 from schemas.chat_schema import ChatRequest, ChatStreamEvent
@@ -100,7 +101,7 @@ async def _build_sse_response(chat_request: ChatRequest, request: Request):
             replay = (await db.get(Message, previous.assistant_message_id)).content
         else:
             try:
-                context = build_context(await _history(db, chat_request.session_id), user_text)
+                build_context([], user_text)  # Validate before persisting or reserving the session.
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
             message = Message(session_id=chat_request.session_id, role="user", content=user_text)
@@ -124,6 +125,18 @@ async def _build_sse_response(chat_request: ChatRequest, request: Request):
         full_response = ""
         completed = False
         try:
+            if await request.is_disconnected():
+                return
+            yield ": preparando contexto\n\n"
+            # The pending ChatTurn now holds the session lock, including during compression.
+            async with AsyncSessionLocal() as db:
+                history = await _history(db, chat_request.session_id)
+            try:
+                context = await prepare_context(AsyncSessionLocal, chat_request.session_id,
+                                                history, user_text, model=chat_request.model)
+            except Exception:
+                logger.warning("Memória indisponível; usando histórico recente.", exc_info=True)
+                context = build_context(history, user_text)
             async for chunk in stream_chat_response(context, model=chat_request.model):
                 if await request.is_disconnected():
                     return

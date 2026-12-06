@@ -30,3 +30,12 @@ class ChatTurn(Base):
     assistant_message_id = Column(Integer, nullable=True)
     model = Column(String, nullable=True)
     status = Column(String, nullable=False, default="pending")
+
+
+class SessionMemory(Base):
+    __tablename__ = "session_memory"
+
+    session_id = Column(Integer, primary_key=True)
+    summary = Column(Text, nullable=False, default="")
+    last_summarized_message_id = Column(Integer, nullable=False, default=0)
+    version = Column(Integer, nullable=False, default=0)

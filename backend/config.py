@@ -8,6 +8,13 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str = "qwen2.5:0.5b"
     OLLAMA_CONTEXT_TOKENS: int = Field(default=8192, ge=1024)
     OLLAMA_RESPONSE_TOKENS: int = Field(default=1024, ge=1)
+    MEMORY_ENABLED: bool = True
+    MEMORY_SUMMARY_TOKENS: int = Field(default=1024, ge=128)
+    MEMORY_RETRIEVAL_TOKENS: int = Field(default=1024, ge=0)
+    MEMORY_TRIGGER_RATIO: float = Field(default=0.75, gt=0, le=1)
+    MEMORY_KEEP_TURNS: int = Field(default=4, ge=1)
+    MEMORY_MAX_BATCHES: int = Field(default=2, ge=1, le=10)
+    MEMORY_TIMEOUT_SECONDS: float = Field(default=30, gt=0, le=120)
 
     @model_validator(mode="after")
     def validate_context_budget(self):

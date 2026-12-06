@@ -5,6 +5,26 @@ from config import settings
 from schemas.chat_schema import ChatStreamEvent
 
 
+async def summarize_messages(messages, model=None):
+    """A bounded, non-streaming call; callers retain the old memory on failure."""
+    async with httpx.AsyncClient(timeout=settings.MEMORY_TIMEOUT_SECONDS) as client:
+        response = await client.post(f"{settings.OLLAMA_BASE_URL}/api/chat", json={
+            "model": model or settings.OLLAMA_MODEL,
+            "messages": messages,
+            "stream": False,
+            "options": {"num_ctx": settings.OLLAMA_CONTEXT_TOKENS,
+                        "num_predict": settings.MEMORY_SUMMARY_TOKENS, "temperature": 0},
+        })
+        response.raise_for_status()
+        data = response.json()
+        if data.get("error") or not data.get("done") or data.get("done_reason") == "length":
+            raise ValueError("Resumo incompleto ou rejeitado pelo Ollama.")
+        summary = data.get("message", {}).get("content", "").strip()
+        if not summary:
+            raise ValueError("Resumo vazio.")
+        return summary
+
+
 async def stream_chat_response(
     messages: list[dict[str, str]],
     interaction_id: Optional[str] = None,
