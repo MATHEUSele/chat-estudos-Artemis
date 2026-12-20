@@ -55,8 +55,11 @@ services:
       - ./backend/.env.docker
     environment:
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:0.5b}
+      DATABASE_PATH: /app/data/artemis.db
+      LEGACY_DATABASE_PATH: /legacy-backend/artemis.db
     volumes:
-      - ./backend/artemis.db:/app/artemis.db  # persiste o banco de dados SQLite
+      - artemis_db_data:/app/data               # volume persistente explícito para artemis.db (e arquivos WAL/SHM)
+      - ./backend:/legacy-backend               # migração única de instalações antigas; requer serviço antigo parado
     depends_on:
       ollama:
         condition: service_healthy            # aguarda Ollama estar saudável antes de subir a API
@@ -98,4 +101,7 @@ networks:
 volumes:
   ollama_data:
     name: artemis_ollama_data                 # nome fixo para facilitar inspeção via `docker volume ls`
+    driver: local
+  artemis_db_data:
+    name: artemis_db_data                     # persiste /app/data/artemis.db entre restarts e rebuilds
     driver: local

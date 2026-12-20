@@ -85,8 +85,9 @@ export default function ChatView() {
               ].map((sug, i) => (
                 <button 
                   key={i}
+                  disabled={isThinking || isLoadingSession}
                   onClick={() => handleSuggestion(`${sug.title} ${sug.subtitle}`)}
-                  className="p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-left transition-colors flex flex-col gap-1 group"
+                  className="disabled:opacity-50 p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-left transition-colors flex flex-col gap-1 group"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-gray-200 text-sm group-hover:text-white transition-colors">{sug.title}</span>
