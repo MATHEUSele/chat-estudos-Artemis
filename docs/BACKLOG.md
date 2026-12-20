@@ -1,4 +1,4 @@
-# 📋 Backlog – Artemis 2.02
+# 📋 Backlog – Artemis 3.0
 
 ## Objetivo
 Evoluir o protótipo de execução local para uma aplicação **pronta para produção**, **robusta** e **escalável** usando Docker, boas práticas de API, segurança, testes e observabilidade.
