@@ -20,7 +20,7 @@ if (Test-Path $EnvFile) {
     }
 }
 
-Write-Host "=== Artemis 2.02 — Modo Local ===" -ForegroundColor Cyan
+Write-Host "=== Artemis 3.0 — Modo Local ===" -ForegroundColor Cyan
 Write-Host "Ollama URL: $OllamaUrl"
 Write-Host "Modelo:     $OllamaModel"
 
