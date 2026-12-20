@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Logo do Artemis 2.02">
+  <defs>
+    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Margem ~10% preservada; fundo transparente -->
+  <rect x="28" y="28" width="200" height="200" rx="44" fill="url(#logoGrad)"/>
+
+  <!-- Ícone central: balão de chat + estrela de IA -->
+  <path d="M74 92 C74 78 85 68 98 68 L158 68 C171 68 182 78 182 92 L182 146 C182 160 171 170 158 170 L118 170 L88 194 L88 170 C79 168 74 158 74 146 Z"
+        fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M128 90 L136 111 L157 119 L136 127 L128 148 L120 127 L99 119 L120 111 Z"
+        fill="#34D399"/>
+</svg>

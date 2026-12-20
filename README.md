@@ -1,141 +1,288 @@
-# Artemis 2.0A 🌌
+<div align="center">
 
-**Artemis 2.02** é a evolução de um projeto acadêmico de Inteligência Artificial para um assistente virtual moderno, performático e visualmente impressionante. Originalmente idealizado no segundo período do curso de Sistemas de Informação, a arquitetura foi reconstruída do zero para refletir padrões de excelência da indústria (MVC, microsserviços, assincronicidade, Server-Sent Events (SSE) e Containerização).
+<img src="assets/banner.svg" alt="Artemis 3.2" width="100%" />
+
+<p>
+  <img src="https://img.shields.io/badge/versão-3.2-6366F1?style=for-the-badge" alt="Versão 3.2" />
+  <img src="https://img.shields.io/badge/stack-FastAPI_%7C_React_%7C_Ollama-0EA5E9?style=for-the-badge" alt="FastAPI | React | Ollama" />
+</p>
+
+**Assistente virtual de IA 100% local e privado, com streaming via Server-Sent Events (SSE) e memória progressiva.**  
+Evolução de um projeto acadêmico de Sistemas de Informação para uma arquitetura assíncrona com FastAPI, SQLite/FTS5, React + Tailwind CSS 4 e orquestração Docker.
+
+[Por que usar](#-por-que-usar) •
+[Fluxo e arquitetura](#-fluxo-e-arquitetura) •
+[Funcionalidades](#-funcionalidades-e-comandos) •
+[Estrutura](#-estrutura) •
+[Instalação e uso](#-instalação-e-uso) •
+[Validação e roadmap](#-validação-e-roadmap)
+
+</div>
 
 ---
 
-## 📁 Estrutura do Projeto
+## 🎯 Por que usar
+
+Executar modelos de linguagem depende frequentemente de APIs externas pagas ou interfaces sem controle sobre o contexto de longo prazo. O **Artemis 3.2** entrega um chat completo, rápido e 100% privado usando **Ollama** (nativo no host ou containerizado), preservando conversas localmente em SQLite.
+
+- **Memória progressiva + busca FTS5:** resume automaticamente turnos antigos ao atingir 75% do orçamento de contexto (`MEMORY_TRIGGER_RATIO=0.75`) e recupera trechos relevantes da sessão via SQLite FTS5, mantendo os turnos recentes intactos.
+- **Streaming SSE resiliente:** respostas em tempo real por `POST /api/chat/stream` (`text/event-stream`), com bloqueio de concorrência por sessão, idempotência por `request_id` e detecção de desconexão do cliente.
+- **Execução flexível (Nativa ou Docker):** rode localmente com modelo leve padrão (`qwen2.5:0.5b`) ou suba toda a stack (`ollama`, `ollama-init`, `backend` e `frontend` Nginx) com persistência de modelos no volume `artemis_ollama_data`.
+
+<div align="center">
+  <img src="assets/demo.svg" alt="Demonstração de Artemis 3.2" width="90%" />
+</div>
+
+---
+
+## 🔄 Fluxo e arquitetura
+
+```mermaid
+flowchart LR
+  U["Frontend (React + Vite + Zustand)"] -->|"POST /api/chat/stream"| A["Backend (FastAPI + SlowAPI)"]
+  A -->|"Sessões, resumo e FTS5"| D[("SQLite (artemis.db)")]
+  A -->|"POST /api/chat (stream)"| O["Ollama (qwen2.5:0.5b)"]
+  O -->|"Chunks SSE (text_chunk / end)"| U
+```
+
+```mermaid
+sequenceDiagram
+  participant UI as Frontend (React)
+  participant API as FastAPI (/api/chat/stream)
+  participant DB as SQLite + FTS5
+  participant LLM as Ollama (/api/chat)
+
+  UI->>API: POST /api/sessions
+  API->>DB: Cria ChatSession
+  DB-->>UI: { id, title, created_at }
+  UI->>API: POST /api/chat/stream (session_id, message, request_id)
+  API->>DB: Reserva turno pendente + carrega resumo/trechos FTS5
+  opt Orçamento >= 75% de entrada
+    API->>LLM: Compressão progressiva em blocos (temp=0)
+    API->>DB: Salva novo resumo versionado em session_memory
+  end
+  API->>LLM: Streaming de resposta (num_ctx, num_predict)
+  LLM-->>UI: SSE data: {"type":"text_chunk", ...}
+  API->>DB: Conclui turno e persiste resposta completa
+  API-->>UI: SSE data: {"type":"end"} e [DONE]
+```
+
+### Guias detalhados do projeto
+- 📖 [Guia da LLM Local (Ollama Nativo)](docs/LLM_LOCAL.md)
+- 🧠 [Arquitetura de Memória de Conversas e FTS5](docs/CHAT_MEMORY.md)
+- 📋 [Backlog e Roadmap de Sprints](docs/BACKLOG.md)
+
+---
+
+## ⚡ Funcionalidades e comandos
+
+### Endpoints da API (`backend/`)
+
+| Item / Endpoint | Emoji | O que faz | Entrada / Saída |
+|---|:---:|---|---|
+| `GET /health` | 🩺 | Health-check da API protegido por rate limit (`RATE_LIMIT`, padrão `5/minute`) | `200 OK` → `{"status": "ok", "message": "Artemis Backend Online"}` |
+| `POST /api/sessions` | 💬 | Cria uma nova sessão isolada de conversa no SQLite | `201 Created` → `{id, title, created_at}` |
+| `GET /api/sessions` | 🗂️ | Lista conversas salvas com título derivado da primeira mensagem do usuário | `200 OK` → `[{id, title, created_at}]` |
+| `GET /api/sessions/{id}/messages` | 📜 | Retorna histórico completo da sessão e status de cada turno (`complete`, `pending`, `interrupted`) | `session_id` → `[{id, role, content, status}]` |
+| `POST /api/chat/stream` | ⚡ | Envia mensagem com controle de `request_id` e transmite resposta via SSE (`GET` legado também disponível) | `{session_id, message, model?, request_id?}` → `text/event-stream` |
+
+### Atalhos de automação (`Makefile` e `scripts/`)
+
+| Item / Comando | Emoji | O que faz | Entrada / Saída |
+|---|:---:|---|---|
+| `.\scripts\start-local.ps1` | 🚀 | Verifica/inicia `ollama serve`, garante pull do modelo do `backend/.env` e abre Backend + Frontend no Windows | `backend/.env` → API `:8000` + UI `:5173/Art-mis/` |
+| `make setup-W` / `make setup-L` | 📦 | Cria `backend/venv`, instala `requirements.txt` e executa `npm install` em `frontend/` (Windows / Linux) | Manifestos → ambientes configurados |
+| `make run-W` / `make run-L` | 💻 | Inicia `uvicorn main:app --reload` e `npm run dev` localmente | Código local → `http://localhost:5173/Art-mis/` |
+| `make build` | 🏗️ | Gera o build estático do SPA React/Vite preparado para `/Art-mis/` | `frontend/src` → `frontend/dist` |
+| `make docker-up` | 🐳 | Constrói e sobe `ollama`, `ollama-init`, `backend` e `frontend` (Nginx) usando `backend/.env.docker` | Containers ativos → `http://localhost/Art-mis/` |
+| `make docker-down` | 🛑 | Encerra os containers preservando os volumes `artemis_ollama_data` e `artemis_db_data` (`/app/data/artemis.db`) | Stack Docker → containers parados |
+| `make ollama-pull` / `make ollama-list` | 🤖 | Reexecuta o inicializador `ollama-init` para preparar `OLLAMA_MODEL` ou lista modelos no volume Docker | `OLLAMA_MODEL` → pesos verificados no Ollama |
+
+---
+
+## 🗂️ Estrutura
+
+<details open>
+<summary><b>Árvore de diretórios do projeto</b></summary>
 
 ```text
 chat-estudos-Artemis/
-├── backend/                # API FastAPI, SQLite (aiosqlite) e cliente Ollama
-│   ├── controllers/        # Rotas REST e SSE (/api/chat/stream)
-│   ├── models/             # Agente Ollama e modelos ORM (SQLAlchemy)
-│   ├── schemas/            # Schemas Pydantic
-│   ├── tests/              # Testes unitários (pytest)
-│   ├── config.py           # Leitura de variáveis de ambiente (.env)
-│   ├── database.py         # Conexão assíncrona com SQLite
-│   ├── main.py             # Entrypoint da API FastAPI
-│   ├── requirements.txt    # Dependências Python
-│   └── Dockerfile          # Imagem Docker do backend
-├── frontend/               # SPA React + Vite + Tailwind CSS 4
-│   ├── public/             # Arquivos estáticos (favicon)
+├── assets/
+│   ├── banner.svg                  # Banner principal do repositório
+│   ├── demo.svg                    # Demonstração animada em CSS puro (sem JS)
+│   └── logo.svg                    # Ícone vetorial do Artemis 3.2
+├── backend/
+│   ├── controllers/
+│   │   └── chat_controller.py      # Rotas de sessões e streaming SSE (/api/chat/stream)
+│   ├── models/
+│   │   ├── chat_context.py         # Orçamento de tokens UTF-8 e montagem de janela
+│   │   ├── memory_service.py       # Resumo progressivo em blocos e busca SQLite FTS5
+│   │   ├── ollama_agent.py         # Cliente assíncrono httpx para /api/chat do Ollama
+│   │   └── session_model.py        # Modelos ORM (ChatSession, ChatTurn, Message, SessionMemory)
+│   ├── schemas/
+│   │   └── chat_schema.py          # Contratos Pydantic (ChatMessage, ChatRequest, ChatStreamEvent)
+│   ├── tests/
+│   │   ├── manual_memory_smoke.py  # Smoke test opcional com instância real do Ollama
+│   │   ├── test_chat_memory.py     # Testes de sessões, contexto e persistência
+│   │   ├── test_chat_stream.py     # Testes de streaming SSE e desconexão
+│   │   ├── test_progressive_memory.py # Testes de compressão progressiva e FTS5
+│   │   └── test_security.py        # Testes de CORS e rate limit
+│   ├── .env.docker                 # Variáveis de ambiente para a rede Docker
+│   ├── .env.example                # Modelo de configuração local e memória
+│   ├── Dockerfile                  # Imagem Docker da API FastAPI
+│   ├── config.py                   # Configurações tipadas com pydantic-settings
+│   ├── database.py                 # Engine assíncrona SQLAlchemy + aiosqlite
+│   ├── main.py                     # Inicialização FastAPI, CORS, SlowAPI, SQLite e FTS5
+│   ├── pytest.ini                  # Configuração do pytest
+│   └── requirements.txt            # Dependências Python do backend
+├── docs/
+│   ├── BACKLOG.md                  # Backlog estruturado por épicos e roadmap de sprints
+│   ├── CHAT_MEMORY.md              # Documentação técnica da memória progressiva e FTS5
+│   └── LLM_LOCAL.md                # Guia de uso com Ollama nativo no Windows
+├── frontend/
+│   ├── public/
+│   │   └── favicon.svg             # Favicon da aplicação web
 │   ├── src/
-│   │   ├── components/     # ChatView e Sidebar
-│   │   ├── hooks/          # Stream SSE (EventSource) e gravação de áudio
-│   │   └── store/          # Estado global com Zustand
-│   ├── nginx.conf          # Configuração Nginx para produção
-│   └── Dockerfile          # Multi-stage build do frontend
-├── docs/                   # Documentação e planejamento
-│   ├── LLM_LOCAL.md        # Guia completo da LLM local (Ollama nativo)
-│   └── BACKLOG.md          # Backlog, e-prints de PR e roadmap de melhorias
-├── scripts/                # Utilitários de automação
-│   └── start-local.ps1     # Inicialização local (Ollama + Backend + Frontend)
-├── docker-compose.yml      # Orquestração dos containers
-└── Makefile                # Atalhos para setup, execução local e Docker
+│   │   ├── components/
+│   │   │   ├── ChatView.jsx        # Área principal de mensagens, streaming e áudio
+│   │   │   └── Sidebar.jsx         # Barra lateral de gerenciamento de conversas
+│   │   ├── hooks/
+│   │   │   ├── useAudioRecorder.js # Captura de áudio (WebM/Opus)
+│   │   │   └── useChatStream.js    # Consumo do stream SSE com suporte a cancelamento
+│   │   ├── lib/
+│   │   │   └── api.js              # Cliente HTTP para sessões e streaming
+│   │   ├── store/
+│   │   │   └── chatStore.js        # Estado global da interface com Zustand
+│   │   ├── App.jsx                 # Layout responsivo principal
+│   │   ├── index.css               # Estilos Tailwind CSS 4 e tema escuro
+│   │   └── main.jsx                # Entrypoint React
+│   ├── tests/
+│   │   └── chat-stream.test.js     # Testes automatizados de streaming no frontend (node --test)
+│   ├── Dockerfile                  # Build multi-stage do frontend com Nginx
+│   ├── index.html                  # Documento HTML raiz
+│   ├── nginx.conf                  # Configuração Nginx para servir o SPA
+│   ├── package.json                # Scripts e dependências React, Vite 8 e Tailwind CSS 4
+│   ├── postcss.config.js           # Configuração PostCSS (@tailwindcss/postcss)
+│   └── vite.config.js              # Base /Art-mis/ e proxy local para /api e /health
+├── scripts/
+│   └── start-local.ps1             # Script PowerShell para subir Ollama + Backend + Frontend
+├── Makefile                        # Comandos de setup, execução local, build e Docker
+├── README.md                       # Documentação principal do projeto
+└── docker-compose.yml              # Orquestração com healthchecks e volume persistente
 ```
 
----
-
-## 🚀 Arquitetura e Tecnologias
-
-### 1. Frontend Premium (Interface e Interatividade)
-- **React + Vite:** Construção ultrarrápida e componentizada em JavaScript (JSX).
-- **Tailwind CSS 4 & Glassmorphism:** Estilização moderna com temas escuros (Dark Mode), transparências translúcidas e toques "neon".
-- **Nginx:** Servidor web reverso de altíssima performance para servir os builds estáticos do SPA de forma containerizada.
-- **Framer Motion & Zustand:** Animações fluidas e gerenciamento de estado global.
-- **Microfone Opus:** Captura de voz otimizada para o codec `audio/webm;codecs=opus`, minimizando latência.
-
-### 2. Backend Robusto (Lógica e API)
-- **FastAPI (Python):** Servidor rápido e operando de forma assíncrona.
-- **SQLAlchemy + aiosqlite:** Banco de dados SQLite persistente.
-- **Server-Sent Events (`SSE`):** Streaming em tempo real unidirecional (`/api/chat/stream`) consumido via `EventSource` no frontend.
-- **SlowAPI:** Rate limiting seguro (`5/minute` na rota `/health`) para proteção da API.
-
-### 3. Motor de Inteligência Artificial (Ollama)
-- Infraestrutura **100% local e privada**, sem dependência de APIs externas.
-- Suporta execução via **Ollama nativo** na máquina local (recomendado para testes rápidos com modelos leves como `qwen2.5:0.5b`) ou via **container Docker** (`qwen2.5-coder:1.5b` / `7b`).
-- 📖 **Guias:** [Guia da LLM Local](./docs/LLM_LOCAL.md) | [Backlog e Roadmap](./docs/BACKLOG.md)
+</details>
 
 ---
 
-## 🛠️ Como Instalar e Rodar Localmente
+## 🚀 Instalação e uso
 
-Você pode rodar o Artemis de duas formas: **nativamente no Windows (sem Docker)** ou **via Docker**.
+<details open>
+<summary><b>Opção 1 — Execução local nativa (sem Docker)</b></summary>
 
-### ⚡ Opção 1: Execução Local Nativa (Windows / Sem Docker — Mais Rápida)
+Requer **Python 3.10+**, **Node.js 20+** e **Ollama** instalado na máquina.
 
-Ideal para desenvolvimento e testes rápidos utilizando o Ollama instalado diretamente na máquina e o modelo leve `qwen2.5:0.5b` (~397 MB), que fica persistido em disco (`%USERPROFILE%\.ollama\models`).
+```bash
+# 1. Instalar dependências do backend (venv) e do frontend (npm)
+# No Windows:
+make setup-W
+# No Linux/macOS:
+make setup-L
 
-1. **Configurar dependências (apenas na 1ª execução)**
-   ```bash
-   make setup-W
-   ```
+# 2. Criar backend/.env a partir do exemplo
+cp backend/.env.example backend/.env
+```
 
-2. **Configurar o `backend/.env`**
-   ```env
-   OLLAMA_BASE_URL=http://localhost:11434
-   OLLAMA_MODEL=qwen2.5:0.5b
-   FRONTEND_URL=http://localhost:5173
-   ```
-   *(Se a variável `OLLAMA_HOST` do Windows apontar para outro IP, use esse IP em `OLLAMA_BASE_URL`. Veja [docs/LLM_LOCAL.md](./docs/LLM_LOCAL.md)).*
-
-3. **Iniciar Ollama + Backend + Frontend**
-   ```powershell
-   .\scripts\start-local.ps1
-   ```
-   Ou, se o Ollama já estiver rodando:
-   ```bash
-   make run-W
-   ```
-
-4. **Acessar a Plataforma**
-   - 🌐 **Chat Interface:** http://localhost:5173/Art-mis/
-   - ⚙️ **Backend Health:** http://127.0.0.1:8000/health
-
-### 🐳 Opção 2: Executando com Docker *(🚧 Em desenvolvimento — criação da persistência no Docker)*
-
-> [!NOTE]
-> **Em desenvolvimento:** A configuração de persistência completa para o ambiente Docker (volumes, modelo leve padrão e fluxo automatizado) está em andamento. Por enquanto, utilize a **Opção 1 (Execução Local Nativa)** acima.
-
-1. **Subir os Servidores (Construir e Iniciar os Containers)**
-   Na raiz do projeto, execute:
-   ```bash
-   make docker-up
-   ```
-
-2. **Baixar o Modelo de IA (Apenas na 1ª execução)**
-   Para que o chat funcione, o Ollama precisa baixar o modelo local.
-   ```bash
-   make ollama-pull
-   ```
-
-3. **Acessar a Plataforma**
-   - 🌐 **Chat Interface:** http://localhost/Art-mis/
-   - ⚙️ **Backend Health:** http://localhost:8000/health
-
-*(Comandos auxiliares: `make docker-down` para parar, `make docker-build` para recompilar e `make docker-logs` para ver o que está rodando em tempo real).*
-
-#### Persistência de Volumes e Ordem de Subida (`depends_on`)
-- **Volume nomeado `ollama_data` (`artemis_ollama_data`):** montado em `/root/.ollama` no serviço `ollama`, garantindo que os modelos baixados persistam entre reinicializações (`docker compose down` / `up`). Confira com `docker volume ls`.
-- **Banco SQLite:** `./backend/artemis.db` é montado em `/app/artemis.db` no container `backend`.
-- **Ordem de subida com healthchecks:** `ollama` (`ollama list`) → `backend` (`/health`) → `frontend` (`nginx`), todos conectados na rede `artemis_net`.
-
----
-
-## 🔐 Configuração do Ambiente
-
-Na pasta `/backend`, crie ou verifique o arquivo `.env` (baseado no `backend/.env.example`):
+Principais variáveis em `backend/.env` (veja todas as opções de memória em [`backend/.env.example`](backend/.env.example)):
 
 ```env
-# Motor de IA — Ollama container (mesma rede Docker)
-OLLAMA_BASE_URL=http://ollama:11434
-OLLAMA_MODEL=qwen2.5-coder:7b
-
-# URL do frontend para regras de CORS
-FRONTEND_URL=http://localhost
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5:0.5b
+OLLAMA_CONTEXT_TOKENS=8192
+OLLAMA_RESPONSE_TOKENS=1024
+MEMORY_ENABLED=true
+FRONTEND_URL=http://localhost:5173
+RATE_LIMIT=5/minute
 ```
+
+Para iniciar tudo no Windows (sobe `ollama serve` se necessário, garante o `ollama pull` do modelo e inicia Backend + Frontend):
+
+```powershell
+.\scripts\start-local.ps1
+```
+
+Ou, com o Ollama já em execução:
+
+```bash
+make run-W   # Windows
+make run-L   # Linux / macOS
+```
+
+- **Interface Web:** `http://localhost:5173/Art-mis/`
+- **Health-check API:** `http://127.0.0.1:8000/health`
+
+</details>
+
+<details open>
+<summary><b>Opção 2 — Docker Compose com modelo e banco persistentes</b></summary>
+
+A orquestração em [`docker-compose.yml`](docker-compose.yml) garante a ordem de subida por healthchecks:
+
+```mermaid
+flowchart LR
+  V[("Volume artemis_ollama_data")] --- O["ollama (healthy)"]
+  O --> I["ollama-init (verifica / baixa modelo)"]
+  I --> B["backend FastAPI (:8000 /health)"]
+  B --> F["frontend Nginx (:80 /Art-mis/)"]
+```
+
+```bash
+# Construir e subir todos os serviços usando backend/.env.docker
+make docker-up
+
+# Ou diretamente via Docker Compose (sem Make):
+docker compose --env-file ./backend/.env.docker up -d --build
+
+# Acompanhar download/verificação do modelo na primeira subida
+docker compose --env-file ./backend/.env.docker logs -f ollama-init
+
+# Listar modelos persistidos no container e encerrar preservando volumes
+make ollama-list
+make docker-down
+```
+
+- **Interface Web (Nginx):** `http://localhost/Art-mis/`
+- **Health-check API:** `http://localhost:8000/health`
+- **Persistência:** os pesos ficam no volume `artemis_ollama_data` (`/root/.ollama`) e as conversas no volume `artemis_db_data` (`/app/data/artemis.db`, configurado via `DATABASE_PATH`). Para trocar o modelo, edite `OLLAMA_MODEL` em `backend/.env.docker` e rode `make docker-up`.
+
+</details>
+
+<details>
+<summary><b>Execução de testes e build</b></summary>
+
+```bash
+# Testes automatizados do backend (sessões, SSE, memória progressiva, FTS5 e segurança)
+python -m pytest backend/tests -q
+
+# Testes de streaming e build de produção do frontend
+cd frontend
+node --test tests/chat-stream.test.js
+npm run build
+
+# Smoke test opcional de memória com instância real do Ollama (usa banco temporário)
+python backend/tests/manual_memory_smoke.py
+```
+
+</details>
 
 ---
 
-*Projeto desenvolvido com dedicação e foco em design premium, IA open-source e alta performance.*
+## 🛠️ Validação e roadmap
+
+- **Checks automatizados:**
+  - `python -m pytest backend/tests -q` — valida rotas de sessão, streaming SSE, orçamento/compressão progressiva de memória, busca FTS5, CORS e rate limiting.
+  - `node --test frontend/tests/chat-stream.test.js` e `npm run build` (em `frontend/`) — validam o cliente de streaming SSE e o empacotamento Vite.
+- **Próximos passos (conforme [`docs/BACKLOG.md`](docs/BACKLOG.md)):**
+  - Ampliar cobertura de testes (`pytest --cov` ≥ 85%) e pipeline CI em GitHub Actions (`ruff`, `mypy`, testes e build Docker).
+  - Adicionar endpoint dedicado `/health/ollama` e hardening de cabeçalhos HTTP.
+  - Instrumentar observabilidade com logs estruturados (`structlog`), métricas Prometheus (`/metrics`) e traces OpenTelemetry.

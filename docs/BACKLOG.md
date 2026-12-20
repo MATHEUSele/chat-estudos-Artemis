@@ -20,9 +20,9 @@ Evoluir o protótipo de execução local para uma aplicação **pronta para prod
 | # | Status | eprint (título do PR) | Descrição resumida | ✅ Critérios de aceitação |
 |---|--------|-----------------------|-------------------|---------------------------|
 | 2.1 | ✅ Concluído | **feat: configurar volume nomeado `ollama_data`** | Já existe, mas precisa ser documentado e usado no `docker‑compose.yml` para **todos** os serviços (backend e frontend) via `depends_on`. | • `docker compose up -d` persiste modelo entre reinicializações <br>• `docker volume ls` mostra `ollama_data` |
-| 2.2 | ✅ Concluído | **feat: definir modelo padrão leve (`qwen2.5:0.5b`)** | Atualizar `backend/.env` (para Docker) → `OLLAMA_MODEL=qwen2.5:0.5b`. Criar script `docker‑compose.override.yml` que execute `ollama pull $OLLAMA_MODEL` como *init* do container. | • `docker compose up` baixa automaticamente o modelo leve <br>• `docker logs artemis‑ollama` mostra “model pulled” |
+| 2.2 | ✅ Concluído | **feat: definir modelo padrão leve (`qwen2.5:0.5b`)** | Atualizar `backend/.env` (para Docker) → `OLLAMA_MODEL=qwen2.5:0.5b`. Configurar serviço de inicialização em `docker-compose.yml` que execute `ollama pull $OLLAMA_MODEL` como *init* do container. | • `docker compose up` baixa automaticamente o modelo leve <br>• `docker logs artemis-ollama-init` mostra “Modelo pronto” |
 | 2.3 | ✅ Concluído | **refactor: separar `.env.docker`** | Manter dois arquivos: `.env` (local) e `.env.docker` (Docker). `docker‑compose.yml` referenciar `env_file: .env.docker`. | • `.env.docker` contém apenas variáveis de ambiente Docker <br>• `make docker‑up` carrega corretamente |
-| 2.4 | ⏳ Pendente | **docs: tutorial “Persistência Docker passo‑a‑passo”** | Atualizar `README.md` com seção **Docker → Persistência** (com diagramas Mermaid). | • README renderiza corretamente (GitHub preview) <br>• Usuário consegue reproduzir o fluxo em 5 minutos |
+| 2.4 | ✅ Concluído | **docs: tutorial “Persistência Docker passo‑a‑passo”** | Atualizar `README.md` com seção **Docker → Persistência** (com diagramas Mermaid). | • README renderiza corretamente (GitHub preview) <br>• Usuário consegue reproduzir o fluxo em 5 minutos |
 
 ---
 
@@ -105,7 +105,7 @@ Evoluir o protótipo de execução local para uma aplicação **pronta para prod
 | `backend/utils/health.py` | ⏳ Pendente | Health‑check de Ollama. | PR 3.4 |
 | `backend/logging.py` | ⏳ Pendente | Configuração `structlog`. | PR 5.2 |
 | `frontend/src/components/LoadingBar.jsx` | ⏳ Pendente | UI spinner de token. | PR 7.1 |
-| `docker-compose.override.yml` | ✅ Concluído | Executar `ollama pull $OLLAMA_MODEL` na inicialização. | PR 2.2 |
+| `docker-compose.yml` | ✅ Concluído | Executar `ollama pull $OLLAMA_MODEL` na inicialização. | PR 2.2 |
 | `chart/Chart.yaml` + `values.yaml` | ⏳ Pendente | Helm chart. | PR 6.3 |
 
 ---
@@ -114,7 +114,7 @@ Evoluir o protótipo de execução local para uma aplicação **pronta para prod
 - [x] **1.1 & 1.3 (SSE migration + desconexão do cliente)** — concluído no commit `ef653cc`.
 - [x] **1.2 (consolidar schema `ChatMessage` / `ChatRequest`)** — concluído com validação Pydantic e exposição no OpenAPI.
 - [x] **2.1 (volume nomeado `ollama_data` + `depends_on` com healthchecks)** — configurado em `docker-compose.yml` e documentado no `README.md`.
-- [x] **2.2 & 2.3 (modelo leve padrão + `.env.docker`)** — concluídos com `docker-compose.override.yml` e `backend/.env.docker`.
+- [x] **2.2 & 2.3 (modelo leve padrão + `.env.docker`)** — concluídos com `docker-compose.yml` e `backend/.env.docker`.
 - [x] **3.1 & 3.2 (CORS configurável + rate-limit por IP)** — Sprint 1 concluída (`8/8`).
 - [ ] **Sprint 2 (`4.1`, `4.2`, `4.3`, `5.1`, `5.2`)** — testes (`pytest --cov`, integração SSE), CI e observabilidade.
-- [ ] **2.4 (Documentação de Persistência Docker)** — atualizar o `README.md` com o tutorial passo a passo.
+- [x] **2.4 (Documentação de Persistência Docker)** — atualizar o `README.md` com o tutorial passo a passo.

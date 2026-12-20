@@ -48,6 +48,8 @@ def test_client(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "engine", test_engine)
 
     with TestClient(main.app) as client:
+        for _ in range(4):
+            assert client.post("/api/sessions").status_code == 201
         yield client, test_session_local
 
     asyncio.run(test_engine.dispose())
@@ -72,7 +74,7 @@ def test_get_chat_stream_sse_tokens_and_persistence(monkeypatch, test_client):
     async def fake_stream(
         prompt: str, interaction_id: str | None = None, model: str | None = None
     ):
-        assert prompt == "Oi"
+        assert prompt[-1] == {"role": "user", "content": "Oi"}
         assert model is None
         yield json.dumps({"type": "text_chunk", "content": "Olá"})
         yield json.dumps({"type": "text_chunk", "content": " Artemis!"})
@@ -109,7 +111,7 @@ def test_post_chat_stream_sse_tokens_and_persistence(monkeypatch, test_client):
     async def fake_stream(
         prompt: str, interaction_id: str | None = None, model: str | None = None
     ):
-        assert prompt == "Teste POST"
+        assert prompt[-1] == {"role": "user", "content": "Teste POST"}
         assert model is None
         yield json.dumps({"type": "text_chunk", "content": "Resposta "})
         yield json.dumps({"type": "text_chunk", "content": "SSE"})
@@ -160,7 +162,7 @@ def test_post_chat_stream_with_messages_list_and_model_override(monkeypatch, tes
     async def fake_stream(
         prompt: str, interaction_id: str | None = None, model: str | None = None
     ):
-        captured["prompt"] = prompt
+        captured["prompt"] = prompt[-1]["content"]
         captured["model"] = model
         yield json.dumps({"type": "text_chunk", "content": "Ok lista"})
         yield json.dumps({"type": "end", "content": ""})
@@ -228,7 +230,6 @@ def test_chat_stream_propagates_error_event(monkeypatch, test_client):
     parsed = [json.loads(e) for e in events[:-1]]
     assert parsed == [
         {"type": "error", "content": "Ollama offline"},
-        {"type": "end", "content": ""},
     ]
 
     saved = _fetch_messages(session_factory, session_id=3)

@@ -1,5 +1,6 @@
 from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
+from uuid import UUID
 
 ChatRole = Literal["system", "user", "assistant", "model"]
 StreamEventType = Literal["text_chunk", "search_event", "error", "end"]
@@ -19,6 +20,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    request_id: Optional[UUID] = None
     session_id: int = Field(default=1, ge=1, description="Identificador da sessão de chat")
     model: Optional[str] = Field(
         default=None,
@@ -48,6 +50,11 @@ class ChatRequest(BaseModel):
             if self.message is None:
                 raise ValueError("Informe 'message' ou 'messages'.")
             self.messages = [ChatMessage(role="user", content=self.message)]
+
+        if self.messages[-1].role != "user":
+            raise ValueError("A última mensagem deve ser do usuário.")
+        if self.message is not None and self.messages[-1].content != self.message:
+            raise ValueError("message deve corresponder à última mensagem de messages.")
 
         if self.model is not None:
             stripped_model = self.model.strip()
