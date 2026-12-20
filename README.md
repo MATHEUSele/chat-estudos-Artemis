@@ -1,9 +1,9 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Artemis 2.02" width="100%" />
+<img src="assets/banner.svg" alt="Artemis 3.2" width="100%" />
 
 <p>
-  <img src="https://img.shields.io/badge/versão-2.02-6366F1?style=for-the-badge" alt="Versão 2.02" />
+  <img src="https://img.shields.io/badge/versão-3.2-6366F1?style=for-the-badge" alt="Versão 3.2" />
   <img src="https://img.shields.io/badge/stack-FastAPI_%7C_React_%7C_Ollama-0EA5E9?style=for-the-badge" alt="FastAPI | React | Ollama" />
 </p>
 
@@ -23,14 +23,14 @@ Evolução de um projeto acadêmico de Sistemas de Informação para uma arquite
 
 ## 🎯 Por que usar
 
-Executar modelos de linguagem depende frequentemente de APIs externas pagas ou interfaces sem controle sobre o contexto de longo prazo. O **Artemis 2.02** entrega um chat completo, rápido e 100% privado usando **Ollama** (nativo no host ou containerizado), preservando conversas localmente em SQLite.
+Executar modelos de linguagem depende frequentemente de APIs externas pagas ou interfaces sem controle sobre o contexto de longo prazo. O **Artemis 3.2** entrega um chat completo, rápido e 100% privado usando **Ollama** (nativo no host ou containerizado), preservando conversas localmente em SQLite.
 
 - **Memória progressiva + busca FTS5:** resume automaticamente turnos antigos ao atingir 75% do orçamento de contexto (`MEMORY_TRIGGER_RATIO=0.75`) e recupera trechos relevantes da sessão via SQLite FTS5, mantendo os turnos recentes intactos.
 - **Streaming SSE resiliente:** respostas em tempo real por `POST /api/chat/stream` (`text/event-stream`), com bloqueio de concorrência por sessão, idempotência por `request_id` e detecção de desconexão do cliente.
 - **Execução flexível (Nativa ou Docker):** rode localmente com modelo leve padrão (`qwen2.5:0.5b`) ou suba toda a stack (`ollama`, `ollama-init`, `backend` e `frontend` Nginx) com persistência de modelos no volume `artemis_ollama_data`.
 
 <div align="center">
-  <img src="assets/demo.svg" alt="Demonstração de Artemis 2.02" width="90%" />
+  <img src="assets/demo.svg" alt="Demonstração de Artemis 3.2" width="90%" />
 </div>
 
 ---
@@ -95,7 +95,7 @@ sequenceDiagram
 | `make run-W` / `make run-L` | 💻 | Inicia `uvicorn main:app --reload` e `npm run dev` localmente | Código local → `http://localhost:5173/Art-mis/` |
 | `make build` | 🏗️ | Gera o build estático do SPA React/Vite preparado para `/Art-mis/` | `frontend/src` → `frontend/dist` |
 | `make docker-up` | 🐳 | Constrói e sobe `ollama`, `ollama-init`, `backend` e `frontend` (Nginx) usando `backend/.env.docker` | Containers ativos → `http://localhost/Art-mis/` |
-| `make docker-down` | 🛑 | Encerra os containers preservando o volume `artemis_ollama_data` e o banco `backend/artemis.db` | Stack Docker → containers parados |
+| `make docker-down` | 🛑 | Encerra os containers preservando os volumes `artemis_ollama_data` e `artemis_db_data` (`/app/data/artemis.db`) | Stack Docker → containers parados |
 | `make ollama-pull` / `make ollama-list` | 🤖 | Reexecuta o inicializador `ollama-init` para preparar `OLLAMA_MODEL` ou lista modelos no volume Docker | `OLLAMA_MODEL` → pesos verificados no Ollama |
 
 ---
@@ -110,7 +110,7 @@ chat-estudos-Artemis/
 ├── assets/
 │   ├── banner.svg                  # Banner principal do repositório
 │   ├── demo.svg                    # Demonstração animada em CSS puro (sem JS)
-│   └── logo.svg                    # Ícone vetorial do Artemis 2.02
+│   └── logo.svg                    # Ícone vetorial do Artemis 3.2
 ├── backend/
 │   ├── controllers/
 │   │   └── chat_controller.py      # Rotas de sessões e streaming SSE (/api/chat/stream)
@@ -253,7 +253,7 @@ make docker-down
 
 - **Interface Web (Nginx):** `http://localhost/Art-mis/`
 - **Health-check API:** `http://localhost:8000/health`
-- **Persistência:** os pesos ficam no volume `artemis_ollama_data` (`/root/.ollama`) e as conversas em `./backend/artemis.db`. Para trocar o modelo, edite `OLLAMA_MODEL` em `backend/.env.docker` e rode `make docker-up`.
+- **Persistência:** os pesos ficam no volume `artemis_ollama_data` (`/root/.ollama`) e as conversas no volume `artemis_db_data` (`/app/data/artemis.db`, configurado via `DATABASE_PATH`). Para trocar o modelo, edite `OLLAMA_MODEL` em `backend/.env.docker` e rode `make docker-up`.
 
 </details>
 
