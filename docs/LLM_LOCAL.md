@@ -1,6 +1,6 @@
-# Guia da LLM Local — Artemis 2.02 (Ollama Nativo)
+# Guia da LLM Local — Artemis 3.0 (Ollama Nativo)
 
-Este documento explica como o **Artemis 2.02** se conecta a um modelo de linguagem (LLM) rodando **diretamente na sua máquina Windows**, sem necessidade de Docker ou APIs externas.
+Este documento explica como o **Artemis 3.0** se conecta a um modelo de linguagem (LLM) rodando **diretamente na sua máquina Windows**, sem necessidade de Docker ou APIs externas.
 
 ---
 
