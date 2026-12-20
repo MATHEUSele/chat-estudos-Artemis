@@ -1,4 +1,4 @@
-# Orquestração Docker — Artemis 2.02
+# Orquestração Docker — Artemis 3.0
 # Ordem de subida garantida por healthchecks:
 #   ollama (healthy) -> ollama-init (concluído) -> backend (healthy) -> frontend
 
