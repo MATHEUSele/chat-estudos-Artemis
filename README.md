@@ -1,9 +1,9 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Artemis 3.2" width="100%" />
+<img src="assets/banner.svg" alt="Artemis 3.0" width="100%" />
 
 <p>
-  <img src="https://img.shields.io/badge/versão-3.2-6366F1?style=for-the-badge" alt="Versão 3.2" />
+  <img src="https://img.shields.io/badge/versão-3.0-6366F1?style=for-the-badge" alt="Versão 3.0" />
   <img src="https://img.shields.io/badge/stack-FastAPI_%7C_React_%7C_Ollama-0EA5E9?style=for-the-badge" alt="FastAPI | React | Ollama" />
 </p>
 
@@ -23,17 +23,38 @@ Evolução de um projeto acadêmico de Sistemas de Informação para uma arquite
 
 ## 🎯 Por que usar
 
-Executar modelos de linguagem depende frequentemente de APIs externas pagas ou interfaces sem controle sobre o contexto de longo prazo. O **Artemis 3.2** entrega um chat completo, rápido e 100% privado usando **Ollama** (nativo no host ou containerizado), preservando conversas localmente em SQLite.
+Executar modelos de linguagem depende frequentemente de APIs externas pagas ou interfaces sem controle sobre o contexto de longo prazo. O **Artemis 3.0** entrega um chat completo, rápido e 100% privado usando **Ollama** (nativo no host ou containerizado), preservando conversas localmente em SQLite.
 
 - **Memória progressiva + busca FTS5:** resume automaticamente turnos antigos ao atingir 75% do orçamento de contexto (`MEMORY_TRIGGER_RATIO=0.75`) e recupera trechos relevantes da sessão via SQLite FTS5, mantendo os turnos recentes intactos.
 - **Streaming SSE resiliente:** respostas em tempo real por `POST /api/chat/stream` (`text/event-stream`), com bloqueio de concorrência por sessão, idempotência por `request_id` e detecção de desconexão do cliente.
 - **Execução flexível (Nativa ou Docker):** rode localmente com modelo leve padrão (`qwen2.5:0.5b`) ou suba toda a stack (`ollama`, `ollama-init`, `backend` e `frontend` Nginx) com persistência de modelos no volume `artemis_ollama_data`.
 
 <div align="center">
-  <img src="assets/demo.svg" alt="Demonstração de Artemis 3.2" width="90%" />
+  <img src="assets/demo.svg" alt="Demonstração de Artemis 3.0" width="90%" />
 </div>
 
 ---
+
+## ✅ Estado da versão 3.0
+
+### Entregue
+
+- Persistência de sessões, mensagens e memória progressiva em SQLite/FTS5.
+- Migração segura do banco legado e persistência do ArtemisDB em volume Docker.
+- Streaming SSE com recuperação de sessões, histórico e interrupções.
+- Configurações com tema escuro/claro persistido e conta local com nome do usuário.
+- Testes backend e frontend para memória, persistência, streaming, store de chat e preferências.
+
+### Pendente
+
+- Finalizar a captura, transcrição e envio de áudio pela interface.
+- Corrigir os pontos de acessibilidade da modal de configurações: foco inicial, focus trap e restauração do foco.
+- Integrar completamente a preferência de envio com Enter ao fluxo do chat.
+- Implementar exclusão de conversas.
+- Preparar autenticação externa, incluindo login com Google.
+- Ampliar cobertura, CI, observabilidade e hardening conforme [`docs/BACKLOG.md`](docs/BACKLOG.md).
+
+> O áudio permanece deliberadamente fora da versão 3.0 até que sua implementação e seus testes sejam concluídos.
 
 ## 🔄 Fluxo e arquitetura
 
@@ -110,7 +131,7 @@ chat-estudos-Artemis/
 ├── assets/
 │   ├── banner.svg                  # Banner principal do repositório
 │   ├── demo.svg                    # Demonstração animada em CSS puro (sem JS)
-│   └── logo.svg                    # Ícone vetorial do Artemis 3.2
+│   └── logo.svg                    # Ícone vetorial do Artemis 3.0
 ├── backend/
 │   ├── controllers/
 │   │   └── chat_controller.py      # Rotas de sessões e streaming SSE (/api/chat/stream)
@@ -144,17 +165,17 @@ chat-estudos-Artemis/
 │   │   └── favicon.svg             # Favicon da aplicação web
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── ChatView.jsx        # Área principal de mensagens, streaming e áudio
+│   │   │   ├── ChatView.jsx        # Área principal de mensagens e streaming
 │   │   │   └── Sidebar.jsx         # Barra lateral de gerenciamento de conversas
 │   │   ├── hooks/
-│   │   │   ├── useAudioRecorder.js # Captura de áudio (WebM/Opus)
+│   │   │   ├── useAudioRecorder.js # Captura de áudio pendente para a próxima versão
 │   │   │   └── useChatStream.js    # Consumo do stream SSE com suporte a cancelamento
 │   │   ├── lib/
 │   │   │   └── api.js              # Cliente HTTP para sessões e streaming
 │   │   ├── store/
 │   │   │   └── chatStore.js        # Estado global da interface com Zustand
 │   │   ├── App.jsx                 # Layout responsivo principal
-│   │   ├── index.css               # Estilos Tailwind CSS 4 e tema escuro
+│   │   ├── index.css               # Estilos Tailwind CSS 4 e temas claro/escuro
 │   │   └── main.jsx                # Entrypoint React
 │   ├── tests/
 │   │   └── chat-stream.test.js     # Testes automatizados de streaming no frontend (node --test)
@@ -264,9 +285,9 @@ make docker-down
 # Testes automatizados do backend (sessões, SSE, memória progressiva, FTS5 e segurança)
 python -m pytest backend/tests -q
 
-# Testes de streaming e build de produção do frontend
+# Suíte completa do frontend (streaming, store e preferências)
 cd frontend
-node --test tests/chat-stream.test.js
+npm test
 npm run build
 
 # Smoke test opcional de memória com instância real do Ollama (usa banco temporário)
@@ -280,9 +301,11 @@ python backend/tests/manual_memory_smoke.py
 ## 🛠️ Validação e roadmap
 
 - **Checks automatizados:**
-  - `python -m pytest backend/tests -q` — valida rotas de sessão, streaming SSE, orçamento/compressão progressiva de memória, busca FTS5, CORS e rate limiting.
-  - `node --test frontend/tests/chat-stream.test.js` e `npm run build` (em `frontend/`) — validam o cliente de streaming SSE e o empacotamento Vite.
+  - `python -m pytest backend/tests -q` — valida rotas de sessão, streaming SSE, orçamento/compressão progressiva de memória, persistência SQLite, busca FTS5, CORS e rate limiting.
+  - `npm test` e `npm run build` (em `frontend/`) — validam streaming SSE, store de chat, preferências e empacotamento Vite.
 - **Próximos passos (conforme [`docs/BACKLOG.md`](docs/BACKLOG.md)):**
+  - Concluir áudio, acessibilidade da modal, envio com Enter e exclusão de conversas.
+  - Preparar autenticação externa e login Google.
   - Ampliar cobertura de testes (`pytest --cov` ≥ 85%) e pipeline CI em GitHub Actions (`ruff`, `mypy`, testes e build Docker).
   - Adicionar endpoint dedicado `/health/ollama` e hardening de cabeçalhos HTTP.
   - Instrumentar observabilidade com logs estruturados (`structlog`), métricas Prometheus (`/metrics`) e traces OpenTelemetry.
