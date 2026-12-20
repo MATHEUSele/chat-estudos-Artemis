@@ -5,3 +5,7 @@ venv/
 env/
 .pytest_cache/
 artemis.db
+artemis.db-wal
+artemis.db-shm
+artemis.db-journal
+artemis.db.migration.lock
