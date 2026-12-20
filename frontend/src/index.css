@@ -1,17 +1,66 @@
 @import "tailwindcss";
 
 @theme {
-  --color-artemis-dark: #0B0F19;
-  --color-artemis-panel: rgba(17, 24, 39, 0.7);
+  --color-artemis-dark: var(--artemis-bg);
+  --color-artemis-panel: var(--artemis-panel);
+  --color-artemis-surface: var(--artemis-surface);
+  --color-artemis-surface-hover: var(--artemis-surface-hover);
+  --color-artemis-border: var(--artemis-border);
+  --color-artemis-text: var(--artemis-text);
+  --color-artemis-muted: var(--artemis-muted);
+  --color-artemis-subtle: var(--artemis-subtle);
   --color-artemis-primary: #6366f1;
   --color-artemis-secondary: #a855f7;
   --background-image-hero-glow: conic-gradient(from 180deg at 50% 50%, #2a8af6 0deg, #a853ba 180deg, #e92a67 360deg);
   --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+:root,
+:root[data-theme="dark"] {
+  --artemis-bg: #0B0F19;
+  --artemis-sidebar: #090D16;
+  --artemis-panel: rgba(17, 24, 39, 0.85);
+  --artemis-surface: rgba(255, 255, 255, 0.05);
+  --artemis-surface-hover: rgba(255, 255, 255, 0.1);
+  --artemis-surface-active: rgba(255, 255, 255, 0.14);
+  --artemis-border: rgba(255, 255, 255, 0.1);
+  --artemis-border-subtle: rgba(255, 255, 255, 0.06);
+  --artemis-text: #F9FAFB;
+  --artemis-muted: #9CA3AF;
+  --artemis-subtle: #6B7280;
+  --artemis-user-bubble: rgba(255, 255, 255, 0.1);
+  --artemis-send-bg: #FFFFFF;
+  --artemis-send-text: #0B0F19;
+  --artemis-scrollbar: rgba(255, 255, 255, 0.12);
+  --artemis-scrollbar-hover: rgba(255, 255, 255, 0.24);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --artemis-bg: #F8FAFC;
+  --artemis-sidebar: #F1F5F9;
+  --artemis-panel: rgba(255, 255, 255, 0.92);
+  --artemis-surface: #FFFFFF;
+  --artemis-surface-hover: #EEF2F6;
+  --artemis-surface-active: #E2E8F0;
+  --artemis-border: rgba(15, 23, 42, 0.12);
+  --artemis-border-subtle: rgba(15, 23, 42, 0.08);
+  --artemis-text: #0F172A;
+  --artemis-muted: #475569;
+  --artemis-subtle: #64748B;
+  --artemis-user-bubble: #EEF2FF;
+  --artemis-send-bg: #4F46E5;
+  --artemis-send-text: #FFFFFF;
+  --artemis-scrollbar: rgba(15, 23, 42, 0.16);
+  --artemis-scrollbar-hover: rgba(15, 23, 42, 0.28);
+  color-scheme: light;
+}
+
 @layer base {
   body {
-    @apply bg-artemis-dark text-white font-sans antialiased overflow-x-hidden;
+    background-color: var(--artemis-bg);
+    color: var(--artemis-text);
+    @apply font-sans antialiased overflow-x-hidden transition-colors duration-200;
   }
 }
 
@@ -23,9 +72,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--artemis-scrollbar);
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--artemis-scrollbar-hover);
 }
