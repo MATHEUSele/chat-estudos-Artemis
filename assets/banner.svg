@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Artemis 2.02 — Assistente virtual com LLM local via Ollama, FastAPI SSE e React">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="52%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#3B0764"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="300" rx="18" fill="url(#bgGrad)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#grid)"/>
+
+  <!-- Brilhos decorativos -->
+  <circle cx="1030" cy="60" r="180" fill="#A855F7" fill-opacity="0.18"/>
+  <circle cx="160" cy="260" r="140" fill="#38BDF8" fill-opacity="0.16"/>
+
+  <!-- Emblema à esquerda (fontes de sistema e geometria vetorial limpa) -->
+  <rect x="76" y="72" width="156" height="156" rx="28" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+  <path d="M110 106 C110 95 119 86 130 86 L178 86 C189 86 198 95 198 106 L198 154 C198 165 189 174 178 174 L144 174 L120 194 L120 174 L130 174 C119 174 110 165 110 154 Z" fill="none" stroke="#E0E7FF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M154 106 L160 124 L178 130 L160 136 L154 154 L148 136 L130 130 L148 124 Z" fill="#34D399"/>
+
+  <!-- Título e subtítulo -->
+  <text x="268" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">Artemis 2.02</text>
+  <text x="270" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="400" fill="#E0F2FE">Assistente de IA 100% local com streaming SSE, memória progressiva e Docker</text>
+
+  <!-- Pills / tags ajustadas ao comprimento do texto -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600">
+    <rect x="270" y="202" width="176" height="30" rx="15" fill="#0F172A" fill-opacity="0.45" stroke="#93C5FD" stroke-opacity="0.4"/>
+    <text x="358" y="222" text-anchor="middle" fill="#BAE6FD">FastAPI + SQLite</text>
+
+    <rect x="458" y="202" width="172" height="30" rx="15" fill="#0F172A" fill-opacity="0.45" stroke="#C4B5FD" stroke-opacity="0.4"/>
+    <text x="544" y="222" text-anchor="middle" fill="#DDD6FE">React + Vite 8</text>
+
+    <rect x="642" y="202" width="212" height="30" rx="15" fill="#0F172A" fill-opacity="0.45" stroke="#6EE7B7" stroke-opacity="0.4"/>
+    <text x="748" y="222" text-anchor="middle" fill="#A7F3D0">Ollama + SSE Stream</text>
+  </g>
+</svg>
