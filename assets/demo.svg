@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" role="img" aria-label="artemis-2.02 — docker compose &amp; pytest">
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+    .cmd { fill: #E2E8F0; font-weight: 700; }
+    .prompt { fill: #38BDF8; font-weight: 700; }
+    .muted { fill: #94A3B8; }
+    .ok { fill: #34D399; font-weight: 600; }
+    .warn { fill: #FBBF24; }
+    .accent { fill: #C084FC; font-weight: 600; }
+
+    @keyframes step1 { 0%, 4% { opacity: 0; } 8%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes step2 { 0%, 16% { opacity: 0; } 20%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes step3 { 0%, 34% { opacity: 0; } 38%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes step4 { 0%, 50% { opacity: 0; } 54%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes step5 { 0%, 66% { opacity: 0; } 70%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes step6 { 0%, 78% { opacity: 0; } 82%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    .s1 { animation: step1 11s infinite; }
+    .s2 { animation: step2 11s infinite; }
+    .s3 { animation: step3 11s infinite; }
+    .s4 { animation: step4 11s infinite; }
+    .s5 { animation: step5 11s infinite; }
+    .s6 { animation: step6 11s infinite; }
+    .cursor { animation: blink 1s infinite; }
+  </style>
+
+  <!-- Janela de terminal escura -->
+  <rect width="820" height="340" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+  <path d="M0 14 Q0 0 14 0 L806 0 Q820 0 820 14 L820 40 L0 40 Z" fill="#1E293B"/>
+
+  <!-- 3 bolinhas da barra superior -->
+  <circle cx="24" cy="20" r="6" fill="#EF4444"/>
+  <circle cx="44" cy="20" r="6" fill="#F59E0B"/>
+  <circle cx="64" cy="20" r="6" fill="#10B981"/>
+  <text x="410" y="25" text-anchor="middle" class="mono muted" font-size="12">artemis-2.02 — bash</text>
+
+  <!-- Bloco 1 -->
+  <g class="s1">
+    <text x="26" y="74" class="mono"><tspan class="prompt">❯ </tspan><tspan class="cmd">make docker-up</tspan></text>
+  </g>
+  <g class="s2">
+    <text x="44" y="98" class="mono muted">ollama-init: Modelo pronto: qwen2.5:0.5b</text>
+    <text x="44" y="120" class="mono ok">Frontend: http://localhost/Art-mis/ | API: http://localhost:8000</text>
+  </g>
+
+  <!-- Bloco 2 -->
+  <g class="s3">
+    <text x="26" y="158" class="mono"><tspan class="prompt">❯ </tspan><tspan class="cmd">curl -s http://localhost:8000/health</tspan></text>
+  </g>
+  <g class="s4">
+    <text x="44" y="182" class="mono muted">HTTP/1.1 200 OK (X-RateLimit-Limit: 5)</text>
+    <text x="44" y="204" class="mono ok">{"status":"ok","message":"Artemis Backend Online"}</text>
+  </g>
+
+  <!-- Bloco 3 -->
+  <g class="s5">
+    <text x="26" y="242" class="mono"><tspan class="prompt">❯ </tspan><tspan class="cmd">python -m pytest backend/tests -q &amp;&amp; node --test frontend/tests/chat-stream.test.js</tspan></text>
+  </g>
+  <g class="s6">
+    <text x="44" y="266" class="mono ok">✔ Backend (pytest) &amp; Frontend (node --test) checks passed</text>
+    <text x="26" y="302" class="mono"><tspan class="prompt">❯ </tspan><tspan class="muted">POST /api/chat/stream (SSE text/event-stream) </tspan><tspan class="cursor prompt">█</tspan></text>
+  </g>
+</svg>
